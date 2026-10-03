@@ -1,0 +1,6 @@
+---
+- name: Deploy the app to the web servers
+  hosts: web
+  become: true
+  roles:
+    - docker
