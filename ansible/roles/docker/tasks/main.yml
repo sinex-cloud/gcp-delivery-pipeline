@@ -1,9 +1,9 @@
 ---
-- name: Install Docker and the Python library Ansible uses to control it
+- name: Install Docker and the Python library Ansible's Docker modules need
   ansible.builtin.apt:
     name:
       - docker.io
-      - python3-docker
+      - python3-requests
     state: present
     update_cache: true
     cache_valid_time: 3600
