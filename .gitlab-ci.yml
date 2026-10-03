@@ -1,0 +1,14 @@
+---
+stages:
+  - test
+
+test:
+  stage: test
+  image: python:3.14-slim
+  before_script:
+    - pip install --no-cache-dir -r app/requirements-dev.txt
+  script:
+    - cd app
+    - ruff format --check .
+    - ruff check .
+    - pytest
