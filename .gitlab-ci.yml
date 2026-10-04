@@ -2,6 +2,7 @@
 stages:
   - test
   - build
+  - deploy
 
 variables:
   IMAGE: $DOCKERHUB_USERNAME/gcp-delivery-pipeline
@@ -32,3 +33,19 @@ build:
     - docker build -t "$IMAGE:$CI_COMMIT_SHORT_SHA" -t "$IMAGE:latest" app
     - docker push "$IMAGE:$CI_COMMIT_SHORT_SHA"
     - docker push "$IMAGE:latest"
+
+deploy:
+  stage: deploy
+  image: python:3.14-slim
+  variables:
+    ANSIBLE_CONFIG: $CI_PROJECT_DIR/ansible/ansible.cfg
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  before_script:
+    - apt-get update -y && apt-get install -y --no-install-recommends openssh-client
+    - pip install --no-cache-dir ansible-core==2.21.3
+    - ansible-galaxy collection install -r ansible/requirements.yml
+    - chmod 400 "$DEPLOY_SSH_KEY"
+  script:
+    - cd ansible
+    - ansible-playbook deploy.yml --private-key "$DEPLOY_SSH_KEY" -e app_version="$CI_COMMIT_SHORT_SHA"
