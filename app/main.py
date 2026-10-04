@@ -11,7 +11,7 @@ APP_VERSION = os.getenv("APP_VERSION", "dev")
 @app.get("/")
 def root():
     return {
-        "message": "Hello from gcp-delivery-pipeline",
+        "message": "Deployed with GitLab CI/CD and Ansible",
         "served_by": socket.gethostname(),
         "version": APP_VERSION,
     }
