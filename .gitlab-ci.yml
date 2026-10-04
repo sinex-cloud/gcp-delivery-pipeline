@@ -1,6 +1,10 @@
 ---
 stages:
   - test
+  - build
+
+variables:
+  IMAGE: $DOCKERHUB_USERNAME/gcp-delivery-pipeline
 
 test:
   stage: test
@@ -12,3 +16,19 @@ test:
     - ruff format --check .
     - ruff check .
     - pytest
+
+build:
+  stage: build
+  image: docker:29-cli
+  services:
+    - docker:29-dind
+  variables:
+    DOCKER_TLS_CERTDIR: "/certs"
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  before_script:
+    - echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
+  script:
+    - docker build -t "$IMAGE:$CI_COMMIT_SHORT_SHA" -t "$IMAGE:latest" app
+    - docker push "$IMAGE:$CI_COMMIT_SHORT_SHA"
+    - docker push "$IMAGE:latest"
