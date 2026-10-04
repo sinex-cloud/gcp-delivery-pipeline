@@ -1,6 +1,6 @@
 # gcp-delivery-pipeline
 
-[![Pipeline status](https://gitlab.com/brinidev/gcp-delivery-pipeline/badges/main/pipeline.svg)](https://gitlab.com/brinidev/gcp-delivery-pipeline/-/pipelines)
+[![Pipeline status](https://gitlab.com/brinidev/gcp-delivery-pipeline/badges/main/pipeline.svg?ignore_skipped=true)](https://gitlab.com/brinidev/gcp-delivery-pipeline/-/pipelines)
 [![Docker image size](https://img.shields.io/docker/image-size/brinidev/gcp-delivery-pipeline/latest?label=docker%20image)](https://hub.docker.com/r/brinidev/gcp-delivery-pipeline)
 
 A push to `main` goes live on two Google Cloud servers in under two minutes, with no manual steps. Terraform creates the infrastructure, GitLab CI/CD tests and packages the code, Docker Hub stores the image, and Ansible deploys it.
@@ -18,13 +18,14 @@ flowchart LR
     subgraph pipeline [GitLab CI/CD pipeline]
         test[test: ruff and pytest] --> build[build: docker build and push] --> deploy[deploy: ansible-playbook]
     end
-    build -->|image tagged with commit SHA| hub[(Docker Hub)]
-    deploy -->|SSH| vm1[delivery-web-1]
-    deploy -->|SSH| vm2[delivery-web-2]
-    hub -->|docker pull| vm1
-    hub -->|docker pull| vm2
-    terraform[Terraform] -.->|creates| vm1
-    terraform -.->|creates| vm2
+    build -->|push image tagged with commit SHA| hub[(Docker Hub)]
+    subgraph gcp [Google Cloud]
+        vm1[delivery-web-1]
+        vm2[delivery-web-2]
+    end
+    deploy -->|SSH| gcp
+    hub -->|docker pull| gcp
+    terraform[Terraform] -.->|creates| gcp
 ```
 
 | Tool | Responsibility |
