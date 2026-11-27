@@ -18,6 +18,16 @@ test:
     - ruff check .
     - pytest
 
+secrets:
+  stage: test
+  image:
+    name: ghcr.io/gitleaks/gitleaks:v8.30.1
+    entrypoint: [""]
+  variables:
+    GIT_DEPTH: "0"
+  script:
+    - gitleaks git --no-banner -v
+
 build:
   stage: build
   image: docker:29-cli
