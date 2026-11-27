@@ -28,6 +28,22 @@ secrets:
   script:
     - gitleaks git --no-banner -v
 
+iac-scan:
+  stage: test
+  image: python:3.14-slim
+  script:
+    - pip install --no-cache-dir checkov==3.4.11
+    - checkov -d terraform --framework terraform --compact --quiet
+
+ansible-lint:
+  stage: test
+  image: python:3.14-slim
+  before_script:
+    - pip install --no-cache-dir ansible-core==2.21.3 ansible-lint==26.11.1
+    - ansible-galaxy collection install -r ansible/requirements.yml
+  script:
+    - ansible-lint ansible/
+
 build:
   stage: build
   image: docker:29-cli
