@@ -91,7 +91,7 @@ deploy:
   variables:
     ANSIBLE_CONFIG: $CI_PROJECT_DIR/ansible/ansible.cfg
   rules:
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $DEPLOY_ENABLED == "true"
   before_script:
     - apt-get update -y && apt-get install -y --no-install-recommends openssh-client
     - pip install --no-cache-dir ansible-core==2.21.3
