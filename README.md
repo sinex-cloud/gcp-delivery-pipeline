@@ -47,17 +47,21 @@ flowchart LR
 | `build` | Builds the Docker image and pushes it to Docker Hub as `<commit-sha>` and `latest` | `main` only |
 | `deploy` | Runs the Ansible playbook on both VMs over SSH: pulls that exact tag, recreates the container, waits for `/health` | `main` only |
 
-A failing stage stops everything after it, so a broken change is never built or deployed. A full run takes about a minute and a half.
+A failing stage stops everything after it, so a broken change is never built or deployed. A full run takes about two minutes.
 
 ## See it work
 
+![Pipeline with the test, scan and build stages passing](docs/images/pipeline-security.png)
+
+*Current pipeline on `main`: the `test` stage (lint and unit tests, gitleaks, Checkov, ansible-lint, image build), then the Trivy image scan, then build. Deploy is off while the demo infrastructure is destroyed.*
+
 ![Pipeline with the test, build and deploy stages passing](docs/images/pipeline.png)
 
-*One push to `main`, three green stages.*
+*An earlier run, taken when the VMs were running: one push to `main`, three green stages including deploy.*
 
 ![Both servers serving the new version](docs/images/live-deploy.png)
 
-*`served_by` shows which VM answered. `version` is the commit that is running, so every response can be traced back to its code.*
+*Taken when the VMs were running. `served_by` shows which VM answered. `version` is the commit that is running, so every response can be traced back to its code.*
 
 ## Design decisions
 
