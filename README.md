@@ -5,6 +5,8 @@
 
 A push to `main` goes live on two Google Cloud servers in under two minutes, with no manual steps. Terraform creates the infrastructure, GitLab CI/CD tests and packages the code, Docker Hub stores the image, and Ansible deploys it.
 
+The demo infrastructure is destroyed to avoid billing, so the `deploy` job only runs when the CI/CD variable `DEPLOY_ENABLED` is `true`.
+
 The application is deliberately tiny, just two endpoints. This project is about the delivery path around it.
 
 **Built with:** Terraform · Ansible · GitLab CI/CD · Docker · Docker Hub · Google Compute Engine · FastAPI · Python
@@ -16,7 +18,7 @@ flowchart LR
     dev([Developer]) -->|git push| gitlab[GitLab repository]
     gitlab --> test
     subgraph pipeline [GitLab CI/CD pipeline]
-        test[test: ruff and pytest] --> build[build: docker build and push] --> deploy[deploy: ansible-playbook]
+        test[test: ruff, pytest and security scans] --> scan[scan: trivy image] --> build[build: docker build and push] --> deploy[deploy: ansible-playbook]
     end
     build -->|push image tagged with commit SHA| hub[(Docker Hub)]
     subgraph gcp [Google Cloud]
@@ -40,6 +42,8 @@ flowchart LR
 | Stage | What it does | Runs on |
 |---|---|---|
 | `test` | Checks formatting and lint with Ruff, runs the unit tests with pytest | Every push |
+| `test` (security) | gitleaks scans the full git history for secrets, Checkov scans the Terraform, ansible-lint checks the playbooks | Every push |
+| `scan` | Builds the image and scans it with Trivy. HIGH or CRITICAL findings that have a fix fail the pipeline | Every push |
 | `build` | Builds the Docker image and pushes it to Docker Hub as `<commit-sha>` and `latest` | `main` only |
 | `deploy` | Runs the Ansible playbook on both VMs over SSH: pulls that exact tag, recreates the container, waits for `/health` | `main` only |
 
@@ -67,6 +71,10 @@ A failing stage stops everything after it, so a broken change is never built or 
 | Health check after every deploy | The deploy waits for `/health`, so a broken release fails the pipeline instead of passing silently. |
 | Pinned versions | Python packages, `ansible-core`, the Ansible collection and the Terraform provider (through its lock file) are pinned, so builds are reproducible. |
 | Firewall scoped by network tag | The rule only applies to this project's VMs, which matters in a shared GCP project. |
+| Security scans on every push | gitleaks, Checkov, ansible-lint and Trivy run before anything is built or deployed, so mistakes are caught at the cheapest point. |
+| Accepted findings are written down | Checkov rules that cannot be fixed here are skipped in the code with a reason, so the decision is visible in review. |
+| No pip in the final image | The running app does not need pip, and pip's bundled libraries triggered Trivy findings. |
+| Patched base image | `apt-get upgrade` at build time brings in Debian security fixes. |
 
 ## Repository layout
 
@@ -130,7 +138,9 @@ Requirements: Terraform 1.15 or newer, Ansible, the `gcloud` CLI, a GCP project 
 - **Both servers update at the same time**, so each has a few seconds of downtime. `serial: 1` with a load balancer would give rolling updates.
 - **Plain HTTP.** A load balancer with a managed certificate would add TLS.
 - **Terraform state is local.** A team would use a remote backend such as a GCS bucket.
-- **Terraform and Ansible linting runs locally, not yet in CI.**
+- **The demo infrastructure is not running.** The VMs are destroyed to avoid billing, so deploys are switched off until `DEPLOY_ENABLED` is `true`.
+- **Some security findings are accepted, not fixed.** Four Checkov rules are skipped with a written reason in `terraform/main.tf`: open SSH and HTTP, public IPs, and customer-managed disk keys.
+- **Trivy ignores vulnerabilities that have no fix yet** (`--ignore-unfixed`), so those are not tracked.
 
 ## Related work
 
