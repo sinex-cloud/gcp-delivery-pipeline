@@ -153,6 +153,6 @@ Requirements: Terraform 1.15 or newer, Ansible, the `gcloud` CLI, a GCP project 
 
 ## Author
 
-Built by **Ahmed Brini**, final-year software engineering student at MedTech (Tunisia), focused on cloud security and infrastructure automation. I am looking for a final-year capstone project internship (PFE).
+Built by **Ahmed Brini**, final-year software engineering student at MedTech (Tunisia), focused on Cloud and DevOps. I am looking for a final-year capstone project internship (PFE).
 
 [GitHub](https://github.com/sinex-cloud) · [LinkedIn](https://www.linkedin.com/in/ahmedbrini/)
